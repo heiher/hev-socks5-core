@@ -30,6 +30,10 @@
 
 #define UDP_BUF_SIZE 1500
 #define UDP_STREAM_TIME 2000
+#define UDP_IDLE_RELEASE_TIME 1000
+
+#define UDP_BUF_SLOT(buf, num, i, dir) \
+    ((buf) + UDP_BUF_SIZE * (2 * ((num) - 1 - (i)) + (dir)))
 
 typedef struct _HevSocks5UDPStage HevSocks5UDPStage;
 
@@ -41,10 +45,8 @@ struct _HevSocks5UDPStage
 };
 
 static int
-task_io_yielder (HevTaskYieldType type, void *data)
+udp_check_ctrl (HevSocks5 *self)
 {
-    HevSocks5 *self = data;
-
     if (self->type == HEV_SOCKS5_TYPE_UDP_IN_UDP) {
         ssize_t res;
         char buf;
@@ -57,7 +59,59 @@ task_io_yielder (HevTaskYieldType type, void *data)
         }
     }
 
+    return 0;
+}
+
+static int
+task_io_yielder (HevTaskYieldType type, void *data)
+{
+    if (udp_check_ctrl (data) < 0)
+        return -1;
+
     return hev_socks5_task_io_yielder (type, data);
+}
+
+static int
+udp_idle_wait (HevSocks5 *self, int released)
+{
+    int timeout = self->timeout;
+    int remain;
+
+    if (!released && (timeout < 0 || timeout > UDP_IDLE_RELEASE_TIME)) {
+        remain = hev_task_sleep (UDP_IDLE_RELEASE_TIME);
+        if (remain > 0)
+            return 0;
+
+        hev_task_release_stack (hev_task_self ());
+        return 1;
+    }
+
+    if (timeout < 0) {
+        hev_task_yield (HEV_TASK_WAITIO);
+        return 0;
+    }
+
+    if (released && timeout > UDP_IDLE_RELEASE_TIME)
+        timeout -= UDP_IDLE_RELEASE_TIME;
+
+    remain = hev_task_sleep (timeout);
+    if (remain <= 0) {
+        LOG_I ("%p io timeout", self);
+        return -1;
+    }
+
+    return 0;
+}
+
+static int
+udp_readable (int fd)
+{
+    ssize_t res;
+    char buf;
+
+    res = hev_task_io_socket_recv (fd, &buf, sizeof (buf),
+                                   MSG_PEEK | MSG_DONTWAIT, NULL, NULL);
+    return (res >= 0) || (errno != EAGAIN);
 }
 
 static unsigned int
@@ -511,7 +565,7 @@ hev_socks5_udp_fwd_f (HevSocks5UDP *self, int fd, void *buf, unsigned int num,
     int i, res;
 
     for (i = 0; i < num; i++) {
-        svec[i].buf = buf + UDP_BUF_SIZE * i;
+        svec[i].buf = UDP_BUF_SLOT (buf, num, i, 0);
         svec[i].len = UDP_BUF_SIZE;
     }
 
@@ -612,23 +666,80 @@ hev_socks5_udp_fwd_b (HevSocks5UDP *self, int fd, struct mmsghdr *svec,
     return 1;
 }
 
+static __attribute__ ((noinline)) int
+udp_splice_active (HevSocks5UDP *self, int fd_b, int *res_f, int *res_b,
+                   int *bind, HevSocks5UDPStage *stage)
+{
+    int num = hev_socks5_get_udp_copy_buffer_nums ();
+    char buf[UDP_BUF_SIZE * num * 2];
+    struct sockaddr_in6 addr[num];
+    struct mmsghdr vec[num];
+    struct iovec iov[num];
+    int i;
+
+    for (i = 0; i < num; i++) {
+        vec[i].msg_hdr.msg_name = (struct sockaddr *)&addr[i];
+        vec[i].msg_hdr.msg_namelen = sizeof (struct sockaddr_in6);
+        vec[i].msg_hdr.msg_control = NULL;
+        vec[i].msg_hdr.msg_controllen = 0;
+        vec[i].msg_hdr.msg_iov = &iov[i];
+        vec[i].msg_hdr.msg_iovlen = 1;
+        iov[i].iov_base = UDP_BUF_SLOT (buf, num, i, 1);
+        iov[i].iov_len = UDP_BUF_SIZE;
+    }
+
+    for (;;) {
+        HevTaskYieldType type;
+
+        if (*res_f >= 0)
+            *res_f = hev_socks5_udp_fwd_f (self, fd_b, buf, num, bind);
+        if (*res_b >= 0)
+            *res_b = *bind ? hev_socks5_udp_fwd_b (self, fd_b, vec, num) : 0;
+
+        if (*res_f > 0 || *res_b > 0)
+            hev_socks5_udp_stage_update (self, stage, *res_b > 0);
+
+        if (*res_f > 0 || *res_b > 0)
+            type = HEV_TASK_YIELD;
+        else if ((*res_f & *res_b) == 0)
+            type = HEV_TASK_WAITIO;
+        else
+            break;
+
+        if (type == HEV_TASK_WAITIO)
+            return 0;
+
+        if (task_io_yielder (type, self))
+            break;
+    }
+
+    return -1;
+}
+
+static int
+udp_splice_pending (int fd_a, int fd_b, int res_f, int res_b, int bind)
+{
+    if ((res_f >= 0) && udp_readable (fd_a))
+        return 1;
+
+    if ((res_b >= 0) && bind && udp_readable (fd_b))
+        return 1;
+
+    return 0;
+}
+
 static int
 hev_socks5_udp_splicer (HevSocks5UDP *self, int fd_b)
 {
     HevTask *task = hev_task_self ();
     HevSocks5UDPStage stage;
     int res_f = 1, res_b = 1;
+    int released = 0;
     int bind = 0;
-    void *buf;
     int fd_a;
-    int num;
+    int res;
 
     LOG_D ("%p socks5 udp splicer", self);
-
-    num = hev_socks5_get_udp_copy_buffer_nums ();
-    buf = hev_malloc (UDP_BUF_SIZE * num * 2);
-    if (!buf)
-        return -1;
 
     hev_socks5_udp_stage_init (self, &stage);
 
@@ -638,47 +749,20 @@ hev_socks5_udp_splicer (HevSocks5UDP *self, int fd_b)
     if (hev_task_add_fd (task, fd_b, POLLIN | POLLOUT) < 0)
         hev_task_mod_fd (task, fd_b, POLLIN | POLLOUT);
 
-    {
-        struct mmsghdr vec[num];
-        struct sockaddr_in6 addr[num];
-        struct iovec iov[num];
-        int i;
-
-        for (i = 0; i < num; i++) {
-            vec[i].msg_hdr.msg_name = (struct sockaddr *)&addr[i];
-            vec[i].msg_hdr.msg_namelen = sizeof (struct sockaddr_in6);
-            vec[i].msg_hdr.msg_control = NULL;
-            vec[i].msg_hdr.msg_controllen = 0;
-            vec[i].msg_hdr.msg_iov = &iov[i];
-            vec[i].msg_hdr.msg_iovlen = 1;
-            iov[i].iov_base = buf + UDP_BUF_SIZE * (num + i);
-            iov[i].iov_len = UDP_BUF_SIZE;
+    for (;;) {
+        if (!released || udp_splice_pending (fd_a, fd_b, res_f, res_b, bind)) {
+            res = udp_splice_active (self, fd_b, &res_f, &res_b, &bind, &stage);
+            if (res < 0)
+                break;
+            released = 0;
         }
 
-        for (;;) {
-            HevTaskYieldType type;
-
-            if (res_f >= 0)
-                res_f = hev_socks5_udp_fwd_f (self, fd_b, buf, num, &bind);
-            if (res_b >= 0)
-                res_b = bind ? hev_socks5_udp_fwd_b (self, fd_b, vec, num) : 0;
-
-            if (res_f > 0 || res_b > 0)
-                hev_socks5_udp_stage_update (self, &stage, res_b > 0);
-
-            if (res_f > 0 || res_b > 0)
-                type = HEV_TASK_YIELD;
-            else if ((res_f & res_b) == 0)
-                type = HEV_TASK_WAITIO;
-            else
-                break;
-
-            if (task_io_yielder (type, self))
-                break;
-        }
+        if (udp_check_ctrl (HEV_SOCKS5 (self)) < 0)
+            break;
+        released = udp_idle_wait (HEV_SOCKS5 (self), released);
+        if (released < 0)
+            break;
     }
-
-    hev_free (buf);
 
     return 0;
 }
