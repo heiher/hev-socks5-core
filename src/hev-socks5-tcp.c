@@ -40,7 +40,7 @@ tcp_splice_yielder (HevTaskYieldType type, void *data)
         if (timeout == 0)
             return -1;
 
-        hev_task_swap_stack (hev_task_self ());
+        hev_task_swap_out_stack ();
         if (timeout < 0) {
             hev_task_yield (HEV_TASK_WAITIO);
             return 0;
