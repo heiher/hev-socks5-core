@@ -236,6 +236,7 @@ follow RFC 1928. A domain name destination is sent without a source.
 * **spider84** - https://github.com/spider84
 * **starproxima** - https://github.com/starproxima
 * **tdmrx** - https://github.com/tdmrx
+* **zakk** - https://github.com/zakkaus
 
 ## License
 MIT
