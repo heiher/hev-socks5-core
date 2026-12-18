@@ -37,6 +37,10 @@ int hev_socks5_addr_len (const HevSocks5Addr *addr);
 int hev_socks5_addr_from_name (HevSocks5Addr *addr, const char *name, int port);
 int hev_socks5_addr_from_ipv4 (HevSocks5Addr *addr, const void *ipv4, int port);
 int hev_socks5_addr_from_ipv6 (HevSocks5Addr *addr, const void *ipv6, int port);
+int hev_socks5_addr_from_ipv4_ipv4 (HevSocks5Addr *addr, const void *sipv4,
+                                    int sport, const void *ipv4, int port);
+int hev_socks5_addr_from_ipv6_ipv6 (HevSocks5Addr *addr, const void *sipv6,
+                                    int sport, const void *ipv6, int port);
 int hev_socks5_addr_from_sockaddr6 (HevSocks5Addr *addr,
                                     struct sockaddr_in6 *saddr);
 int hev_socks5_addr_into_sockaddr6 (const HevSocks5Addr *addr,

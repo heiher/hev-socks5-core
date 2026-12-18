@@ -117,6 +117,14 @@ hev_socks5_addr_into_str (const HevSocks5Addr *addr, char *buf, int len)
         port = ntohs (addr->ipv6.port);
         inet_ntop (AF_INET6, addr->ipv6.addr, sa, sizeof (sa));
         break;
+    case HEV_SOCKS5_ADDR_TYPE_IPV4_IPV4:
+        port = ntohs (addr->ipv4_ipv4.port);
+        inet_ntop (AF_INET, addr->ipv4_ipv4.addr, sa, sizeof (sa));
+        break;
+    case HEV_SOCKS5_ADDR_TYPE_IPV6_IPV6:
+        port = ntohs (addr->ipv6_ipv6.port);
+        inet_ntop (AF_INET6, addr->ipv6_ipv6.addr, sa, sizeof (sa));
+        break;
     case HEV_SOCKS5_ADDR_TYPE_NAME:
         memcpy (sa, addr->domain.addr, addr->domain.len);
         sa[addr->domain.len] = '\0';
@@ -141,6 +149,10 @@ hev_socks5_addr_len (const HevSocks5Addr *addr)
         return 19;
     case HEV_SOCKS5_ADDR_TYPE_NAME:
         return 4 + addr->domain.len;
+    case HEV_SOCKS5_ADDR_TYPE_IPV4_IPV4:
+        return 13;
+    case HEV_SOCKS5_ADDR_TYPE_IPV6_IPV6:
+        return 37;
     default:
         return -1;
     }
@@ -173,6 +185,30 @@ hev_socks5_addr_from_ipv6 (HevSocks5Addr *addr, const void *ipv6, int port)
     memcpy (addr->ipv6.addr, ipv6, sizeof (addr->ipv6.addr));
     addr->ipv6.port = port;
     return 19;
+}
+
+int
+hev_socks5_addr_from_ipv4_ipv4 (HevSocks5Addr *addr, const void *sipv4,
+                                int sport, const void *ipv4, int port)
+{
+    addr->atype = HEV_SOCKS5_ADDR_TYPE_IPV4_IPV4;
+    memcpy (addr->ipv4_ipv4.saddr, sipv4, sizeof (addr->ipv4_ipv4.saddr));
+    addr->ipv4_ipv4.sport = sport;
+    memcpy (addr->ipv4_ipv4.addr, ipv4, sizeof (addr->ipv4_ipv4.addr));
+    addr->ipv4_ipv4.port = port;
+    return 13;
+}
+
+int
+hev_socks5_addr_from_ipv6_ipv6 (HevSocks5Addr *addr, const void *sipv6,
+                                int sport, const void *ipv6, int port)
+{
+    addr->atype = HEV_SOCKS5_ADDR_TYPE_IPV6_IPV6;
+    memcpy (addr->ipv6_ipv6.saddr, sipv6, sizeof (addr->ipv6_ipv6.saddr));
+    addr->ipv6_ipv6.sport = sport;
+    memcpy (addr->ipv6_ipv6.addr, ipv6, sizeof (addr->ipv6_ipv6.addr));
+    addr->ipv6_ipv6.port = port;
+    return 37;
 }
 
 int
