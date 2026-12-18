@@ -66,6 +66,8 @@ enum _HevSocks5AddrType
     HEV_SOCKS5_ADDR_TYPE_IPV4 = 1,
     HEV_SOCKS5_ADDR_TYPE_IPV6 = 4,
     HEV_SOCKS5_ADDR_TYPE_NAME = 3,
+    HEV_SOCKS5_ADDR_TYPE_IPV4_IPV4 = 0x11,
+    HEV_SOCKS5_ADDR_TYPE_IPV6_IPV6 = 0x44,
 };
 
 struct _HevSocks5Auth
@@ -94,6 +96,20 @@ struct _HevSocks5Addr
             uint8_t addr[16];
             uint16_t port;
         } ipv6 __attribute__ ((packed));
+        struct
+        {
+            uint8_t saddr[4];
+            uint16_t sport;
+            uint8_t addr[4];
+            uint16_t port;
+        } ipv4_ipv4 __attribute__ ((packed));
+        struct
+        {
+            uint8_t saddr[16];
+            uint16_t sport;
+            uint8_t addr[16];
+            uint16_t port;
+        } ipv6_ipv6 __attribute__ ((packed));
         struct
         {
             uint8_t len;

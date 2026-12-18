@@ -138,6 +138,12 @@ hev_socks5_client_write_request (HevSocks5Client *self)
     case HEV_SOCKS5_ADDR_TYPE_NAME:
         addrlen = 4 + addr->domain.len;
         break;
+    case HEV_SOCKS5_ADDR_TYPE_IPV4_IPV4:
+        addrlen = 13;
+        break;
+    case HEV_SOCKS5_ADDR_TYPE_IPV6_IPV6:
+        addrlen = 37;
+        break;
     default:
         LOG_I ("%p socks5 client req.atype %u", self, addr->atype);
         hev_free (addr);

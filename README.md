@@ -190,6 +190,36 @@ defined as follows:
 - HDRLEN: The header length of the UDP relay message. `[DATLEN ... DST.PORT]`
 - ATYPE/DST.ADDR/DST.PORT: Fields follow the definitions specified in RFC 1928.
 
+## Source Address
+
+Source address is a proprietary extension based on RFC 1928, carrying the
+source address of a connection in front of the destination address. Replies
+follow RFC 1928. A domain name destination is sent without a source.
+
+### SOCKS5 Requests
+
+```
+    +----+-----+-------+------+----------+----------+----------+----------+
+    |VER | CMD |  RSV  | ATYP | SRC.ADDR | SRC.PORT | DST.ADDR | DST.PORT |
+    +----+-----+-------+------+----------+----------+----------+----------+
+    | 1  |  1  | X'00' |  1   | Variable |    2     | Variable |    2     |
+    +----+-----+-------+------+----------+----------+----------+----------+
+```
+
+### UDP Relays
+
+```
+    +----+------+------+----------+----------+----------+----------+----------+
+    |RSV | FRAG | ATYP | SRC.ADDR | SRC.PORT | DST.ADDR | DST.PORT |   DATA   |
+    +----+------+------+----------+----------+----------+----------+----------+
+    | 2  |  1   |  1   | Variable |    2     | Variable |    2     | Variable |
+    +----+------+------+----------+----------+----------+----------+----------+
+```
+
+* ATYP
+    * IPv4/IPv4 addresses: X'11'
+    * IPv6/IPv6 addresses: X'44'
+
 ## Users
 
 * **HevSocks5Server** - https://github.com/heiher/hev-socks5-server
