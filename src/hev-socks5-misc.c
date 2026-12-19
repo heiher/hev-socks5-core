@@ -335,6 +335,7 @@ hev_socks5_name_resolve_name (const char *name, struct sockaddr_in6 *saddr,
     case AF_INET6: {
         struct sockaddr_in6 *sa = (struct sockaddr_in6 *)result->ai_addr;
         memcpy (&saddr->sin6_addr, &sa->sin6_addr, 16);
+        saddr->sin6_scope_id = sa->sin6_scope_id;
         *family = HEV_SOCKS5_ADDR_FAMILY_IPV6;
         break;
     }
