@@ -27,7 +27,11 @@ hev_socks5_client_tcp_new_name (const char *name, int port)
     if (!self)
         return NULL;
 
-    hev_socks5_addr_from_name (&addr, name, port);
+    res = hev_socks5_addr_from_name (&addr, name, port);
+    if (res < 0) {
+        hev_free (self);
+        return NULL;
+    }
     res = hev_socks5_client_tcp_construct (self, &addr);
     if (res < 0) {
         hev_free (self);
