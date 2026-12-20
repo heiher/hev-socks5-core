@@ -49,12 +49,22 @@ static int
 hev_socks5_user_checker (HevSocks5User *self, const char *pass,
                          unsigned int pass_len)
 {
+    const volatile unsigned char *a;
+    const volatile unsigned char *b;
+    unsigned char diff = 0;
+    unsigned int i;
+
     LOG_D ("%p socks5 user checker", self);
 
     if (self->pass_len != pass_len)
         return -1;
 
-    if (memcmp (self->pass, pass, pass_len) != 0)
+    a = (const volatile unsigned char *)self->pass;
+    b = (const volatile unsigned char *)pass;
+    for (i = 0; i < pass_len; i++)
+        diff |= a[i] ^ b[i];
+
+    if (diff != 0)
         return -1;
 
     return 0;

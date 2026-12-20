@@ -28,6 +28,9 @@ extern "C" {
 #define LOG_ON_E() hev_socks5_logger_enabled (HEV_SOCKS5_LOGGER_ERROR)
 
 int hev_socks5_logger_enabled (HevSocks5LoggerLevel level);
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__ ((format (printf, 2, 3)))
+#endif
 void hev_socks5_logger_log (HevSocks5LoggerLevel level, const char *fmt, ...);
 
 #ifdef __cplusplus

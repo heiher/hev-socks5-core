@@ -150,10 +150,20 @@ int
 hev_socks5_addr_from_name (HevSocks5Addr *addr, const char *name, int _port)
 {
     uint16_t port = _port;
+    size_t nlen;
+
+    if (!addr || !name)
+        return -1;
+
+    for (nlen = 0; nlen < 256 && name[nlen] != '\0'; nlen++) {
+    }
+    if (nlen == 0 || nlen > 255)
+        return -1;
+
     addr->atype = HEV_SOCKS5_ADDR_TYPE_NAME;
-    strncpy ((char *)addr->domain.addr, name, 256);
-    addr->domain.len = strlen ((char *)addr->domain.addr);
-    memcpy ((char *)addr->domain.addr + addr->domain.len, &port, 2);
+    addr->domain.len = (uint8_t)nlen;
+    memcpy (addr->domain.addr, name, nlen);
+    memcpy ((char *)addr->domain.addr + nlen, &port, 2);
     return 4 + addr->domain.len;
 }
 
