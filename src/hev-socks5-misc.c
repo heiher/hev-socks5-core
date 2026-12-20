@@ -155,8 +155,7 @@ hev_socks5_addr_from_name (HevSocks5Addr *addr, const char *name, int _port)
     if (!addr || !name)
         return -1;
 
-    for (nlen = 0; nlen < 256 && name[nlen] != '\0'; nlen++) {
-    }
+    nlen = strnlen (name, 256);
     if (nlen == 0 || nlen > 255)
         return -1;
 
