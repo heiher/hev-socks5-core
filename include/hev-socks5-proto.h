@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-socks5-proto.h
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2021 - 2023 hev
+ Copyright   : Copyright (c) 2021 - 2026 hev
  Description : Socks5 Proto
  ============================================================================
  */

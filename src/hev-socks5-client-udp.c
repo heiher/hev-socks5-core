@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-socks5-client-udp.c
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2021 - 2025 hev
+ Copyright   : Copyright (c) 2021 - 2026 hev
  Description : Socks5 Client UDP
  ============================================================================
  */

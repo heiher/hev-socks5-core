@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-socks5-client.h
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2021 - 2024 hev
+ Copyright   : Copyright (c) 2021 - 2025 hev
  Description : Socks5 Client
  ============================================================================
  */
