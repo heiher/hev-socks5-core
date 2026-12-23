@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-socks5-udp.h
- Author      : Heiher <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2021 - 2025 hev
  Description : Socks5 UDP
  ============================================================================

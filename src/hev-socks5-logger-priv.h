@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-socks5-logger-priv.h
- Author      : Heiher <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2021 hev
  Description : Socks5 Logger Private
  ============================================================================

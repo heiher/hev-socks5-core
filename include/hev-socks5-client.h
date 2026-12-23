@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-socks5-client.h
- Author      : Heiher <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2021 - 2024 hev
  Description : Socks5 Client
  ============================================================================
